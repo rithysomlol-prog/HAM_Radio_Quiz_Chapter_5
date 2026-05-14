@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Engineering Quiz Portal</title>
+    <!-- EmailJS Library -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #a855f7;
+            --bg: #0f172a;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #1e1e3f, #0f172a);
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 500px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            padding: 40px;
+            border-radius: 30px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        .hidden { display: none; }
+
+        button {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            border-radius: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        button:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(99, 102, 241, 0.4); }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px;
+            box-sizing: border-box;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .option-item {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 16px;
+            margin: 10px 0;
+            border-radius: 12px;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            text-align: left;
+            transition: 0.2s;
+        }
+
+        .option-item:hover { background: rgba(255, 255, 255, 0.08); border-color: var(--primary); }
+        .selected { background: var(--primary) !important; border-color: #fff !important; }
+
+        #progress-bar { height: 6px; background: var(--primary); width: 0%; transition: 0.4s; border-radius: 10px; margin-bottom: 20px; }
+        input[type="text"] {
+    width: 100%;
+    padding: 14px;
+    box-sizing: border-box;
+    background: rgba(0, 0, 0, 0.3);
+    border: 2px solid var(--border); /* Slightly thicker border */
+    border-radius: 12px;
+    color: white;
+    font-size: 1rem;
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+input[type="text"]:focus {
+    border-color: var(--primary);
+    background: rgba(99, 102, 241, 0.1);
+    box-shadow: 0 0 15px rgba(99, 102, 241, 0.2);
+}
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- SCREEN 1: LANDING -->
+    <div id="screen-landing">
+        <div id="logo-container" style="margin-bottom: 20px;">
+ <img src="Untitled-1-2.png" style="max-width: 750px; mix-blend-mode: screen; filter: brightness(1.2);">
+    </div>
+        <h1 style="font-size: 2.5rem; margin-bottom: 10px;">Amateur Radio <br> <span style="color: var(--primary);">Technician Quiz</span></h1>
+        <p style="color: #94a3b8; margin-bottom: 30px;">Chapter 5: Amateur Radio Equipment</p>
+        <button onclick="showScreen('screen-registration')">Start the Quiz</button>
+    </div>
+
+    <!-- SCREEN 2: REGISTRATION -->
+<div id="screen-registration" class="hidden">
+    <h3 style="margin-bottom: 20px;">Candidate Registration</h3>
+    
+    <!-- Added 'required' and an ID for styling -->
+    <input type="text" id="student-name" placeholder="Full Name" required autocomplete="off">
+    
+    <p style="font-size: 0.85rem; color: #fb7185; margin-top: 15px; font-weight: 500;">
+        * Remember that every answer you've submitted cannot change; therefore think twice before you click!
+    </p>
+    
+    <button id="reg-btn" onclick="startQuiz()">Quiz</button>
+</div>
+
+    <!-- SCREEN 3: QUIZ -->
+    <div id="screen-quiz" class="hidden">
+        <div id="progress-bar"></div>
+        <div id="question-header" style="color: #94a3b8; font-size: 0.8rem;"></div>
+        <h2 id="question-text" style="font-size: 1.2rem; margin: 20px 0;"></h2>
+        <div id="options-list"></div>
+        <button id="submit-btn" onclick="handleNext()">Submit Answer</button>
+    </div>
+
+    <!-- SCREEN 4: RESULTS -->
+    <div id="screen-results" class="hidden">
+        <h2>Final Results</h2>
+        <div id="score-circle" style="font-size: 4rem; font-weight: 800; margin: 20px 0;"></div>
+        <div id="percent-text" style="font-size: 1.2rem; margin-bottom: 20px;"></div>
+        <div id="status-update" style="font-size: 0.9rem; color: #94a3b8;"></div>
+    </div>
+</div>
+
+<script>
+    // --- CONFIGURATION ---
+    const PUBLIC_KEY = "6_8iqY34mKISykcTF"; 
+    const SERVICE_ID = "service_5bw64ua";
+    const TEMPLATE_ID = "template_to4rq2p";
+
+    emailjs.init(PUBLIC_KEY);
+
+    // --- 36 QUESTIONS DATABASE ---
+    const masterDB = [
+        { q: "Why should you not set your transmit frequency to be exactly at the edge of an amateur band or sub-band?", a: "To allow for calibration error in the transmitter frequency display", b: "So that modulation sidebands do not extend beyond the band edge", c: "To allow for transmitter frequency drift", d: "All these choices are correct", correct: "d" },
+        { q: "What would cause your FM transmission audio to be distorted on voice peaks?", a: "Your repeater offset is inverted", b: "You need to talk louder", c: "You are talking too loudly", d: "Your transmit power is too high", correct: "c" },
+        { q: "What is the purpose of a squelch function?", a: "Reduce a CW transmitter's key clicks", b: "Mute the receiver audio when a signal is not present", c: "Eliminate parasitic oscillations in an RF amplifier", d: "Reduce interference from impulse noise", correct: "b" },
+        { q: "Which of the following is an appropriate power supply rating for a typical 50 watt output mobile FM transceiver?", a: "24.0 volts at 4 amperes", b: "13.8 volts at 4 amperes", c: "24.0 volts at 12 amperes", d: "13.8 volts at 12 amperes", correct: "d" },
+        { q: "Why are short, heavy-gauge wires used for a transceiver's DC power connection?", a: "To minimize voltage drop when transmitting", b: "To provide a good counterpoise for the antenna", c: "To avoid RF interference", d: "All these choices are correct", correct: "a" },
+        { q: "How are the transceiver audio input and output connected in a station configured to operate using FT8?", a: "To a computer running a terminal program and connected to a terminal node controller unit", b: "To the audio input and output of a computer running WSJT-X software", c: "To an FT8 conversion unit, a keyboard, and a computer monitor", d: "To a computer connected to the FT8converter.com website", correct: "b" },
+        { q: "What signals are used in a computer-radio interface for digital mode operation?", a: "Receive and transmit mode, status, and location", b: "Antenna and RF power", c: "Receive audio, transmit audio, and transmitter keying", d: "NMEA GPS location and DC power", correct: "c" },
+        { q: "Which of the following connections is made between a computer and a transceiver to use computer software when operating digital modes?", a: "Computer line out to transceiver push-to-talk", b: "Computer line in to transceiver push-to-talk", c: "Computer line in to transceiver speaker connector", d: "Computer line out to transceiver speaker connector", correct: "c" },
+        { q: "How can you determine the length of time that equipment can be powered from a battery?", a: "Divide the watt-hour rating of the battery by the peak power consumption of the equipment", b: "Divide the battery ampere-hour rating by the average current draw of the equipment", c: "Multiply the watts per hour consumed by the equipment by the battery power rating", d: "Multiply the square of the current rating of the battery by the input resistance of the equipment", correct: "b" },
+        { q: "Where should the negative power return of a mobile transceiver be connected in a vehicle?", a: "At the 12 volt battery chassis ground", b: "At the antenna mount", c: "To any metal part of the vehicle", d: "Through the transceiver's mounting bracket", correct: "a" },
+        { q: "What is the effect of excessive microphone gain on SSB transmissions?", a: "Frequency instability", b: "Distorted transmitted audio", c: "Increased SWR", d: "All these choices are correct", correct: "b" },
+        { q: "Which of the following can be used to enter a transceiver's operating frequency?", a: "The keypad or VFO knob", b: "The CTCSS or DTMF encoder", c: "The Automatic Frequency Control", d: "All these choices are correct", correct: "a" },
+        { q: "What is a way to enable quick access to a favorite frequency or channel on your transceiver?", a: "Enable the frequency offset", b: "Store it in a memory channel", c: "Enable the VOX", d: "Use the scan mode to select the desired frequency", correct: "b" },
+        { q: "Which of the following controls could be used if the voice pitch of a single-sideband signal returning to your CQ call seems too high or low?", a: "The AGC or limiter", b: "The bandwidth selection", c: "The tone squelch", d: "The RIT or Clarifier", correct: "d" },
+        { q: "What is the advantage of having multiple receive bandwidth choices on a multimode transceiver?",a: "Permits monitoring several modes at once by selecting a separate filter for each mode", b: "Permits noise or interference reduction by selecting a bandwidth matching the mode", c: "Increases the number of frequencies that can be stored in memory", d: "Increases the amount of offset between receive and transmit frequencies", correct: "b" },
+        { q: "Which of the following receiver filter bandwidths provides the best signal-to-noise ratio for SSB reception?", a: "500 Hz", b: "1000 Hz", c: "2400 Hz", d: "5000 Hz", correct: "c" },
+        { q: "What is the result of tuning an FM receiver above or below a signal's frequency?", a: "Change in audio pitch", b: "Sideband inversion", c: "Generation of a heterodyne tone", d: "Distortion of the signal's audio", correct: "d" },
+        { q: "Which of the following battery chemistries is rechargeable?", a: "Nickel-metal hydride", b: "Lithium-ion", c: "Lead-acid", d: "All these choices are correct", correct: "d" },
+        { q: "Which of the following battery chemistries is not rechargeable?", a: "Nickel-cadmium", b: "Carbon-zinc", c: "Lead-acid", d: "Lithium-ion", correct: "b" },
+        { q: "What type of circuit controls the amount of voltage from a power supply?", a: "Regulator", b: "Oscillator", c: "Filter", d: "Phase inverter", correct: "a" },
+        { q: "Which term describes the ability of a receiver to detect the presence of a signal?", a: "Linearity", b: "Sensitivity", c: "Selectivity", d: "Total Harmonic Distortion", correct: "b" },
+        { q: "Which term describes the ability of a receiver to discriminate between multiple signals?", a: "Discrimination ratio", b: "Sensitivity", c: "Selectivity", d: "Total Harmonic Distortion", correct: "c" },
+        { q: "What device converts the RF input and output of a transceiver to another band?", a: "High-pass filter", b: "Low-pass filter", c: "Transverter", d: "Phase converter", correct: "b" },
+        { q: "What is the function of a transceiver's PTT input?", a: "Input for a key used to send CW", b: "Switches transceiver from receive to transmit when grounded", c: "Provides a transmit tuning tone when grounded", d: "Input for a preamplifier tuning tone", correct: "b" },
+        { q: "What is the function of the SSB/CW-FM switch on a VHF power amplifier?", a: "Change the mode of the transmitted signal", b: "Set the amplifier for proper operation in the selected mode", c: "Change the frequency range of the amplifier to operate in the proper segment of the band", d: "Reduce the received signal noise", correct: "b" },
+        { q: "What device increases the transmitted output power from a transceiver?", a: "A voltage divider", b: "An RF power amplifier", c: "An impedance network", d: "All these choices are correct", correct: "b" },
+        { q: "Where is an RF preamplifier installed?", a: "Between the antenna and receiver", b: "At the output of the transmitter power amplifier", c: "Between the transmitter and the antenna tuner", d: "At the output of the receiver audio amplifier", correct: "a" },
+        { q: "What can you do if you are told your FM handheld or mobile transceiver is over-deviating?", a: "Talk louder into the microphone", b: "Let the transceiver cool off", c: "Change to a higher power level", d: "Talk farther away from the microphone", correct: "d" },
+        { q: "What is the primary purpose of a dummy load?", a: "To prevent transmitting signals over the air when making tests", b: "To prevent over-modulation of a transmitter", c: "To improve the efficiency of an antenna", d: "To improve the signal-to-noise ratio of a receiver", correct: "a" },
+        { q: "What does a dummy load consist of?", a: "A high-gain amplifier and a TR switch", b: "A non-inductive resistor mounted on a heat sink", c: "A low-voltage power supply and a DC relay", d: "A 50-ohm reactance used to terminate a transmission line", correct: "b" },
+        { q: "What type of modulation is commonly used for VHF packet radio transmissions?", a: "FM or PM", b: "SSB", c: "AM", d: "PSK", correct: "a" },
+        { q: "Which type of voice mode is often used for long-distance (weak signal) contacts on the VHF and UHF bands?", a: "FM", b: "DRM", c: "SSB", d: "PM", correct: "c" },
+        { q: "Which type of modulation is commonly used for VHF and UHF voice repeaters?", a: "AM", b: "SSB", c: "PSK", d: "FM or PM", correct: "d" },
+        { q: "Which of the following types of signal has the narrowest bandwidth?", a: "FM voice", b: "SSB voice", c: "	CW", d: "Slow-scan TV", correct: "c" },
+        { q: "Which sideband is normally used for 10 meter HF, VHF, and UHF single-sideband communications?", a: "Upper sideband", b: "Lower sideband", c: "Suppressed sideband", d: "Inverted sideband", correct: "a" },
+        { q: "What is a characteristic of single sideband (SSB) compared to FM?", a: "SSB signals are easier to tune in correctly", b: "SSB signals are less susceptible to interference", c: "SSB signals have narrower bandwidth", d: "All these choices are correct", correct: "c" },
+        { q: "What is the approximate bandwidth of a typical single sideband (SSB) voice signal?", a: "1 kHz", b: "3 kHz", c: "6 kHz", d: "15 kHz", correct: "b" },
+        { q: "What is the approximate bandwidth of a VHF repeater FM voice signal?", a: "Less than 500 Hz", b: "About 150 kHz", c: "Between 10 and 15 kHz", d: "Between 50 and 125 kHz", correct: "c" },
+        { q: "What is the approximate bandwidth of AM fast-scan TV transmissions?", a: "More than 10 MHz", b: "About 6 MHz", c: "About 3 MHz", d: "About 1 MHz", correct: "b" },
+        { q: "What is the approximate bandwidth required to transmit a CW signal?", a: "2.4 kHz", b: "150 Hz", c: "1000 Hz", d: "15 kHz", correct: "b" },
+        { q: "Which of the following is a disadvantage of FM compared with single sideband?", a: "	Voice quality is poorer", b: "Only one signal can be received at a time", c: "FM signals are harder to tune", d: "	All these choices are correct", correct: "b" },
+        { q: "What is an amateur radio station that connects other amateur stations to the internet?", a: "A gateway", b: "A repeater", c: "A digipeater", d: "A beacon", correct: "a" },
+        { q: "Which of the following is a digital communications mode?", a: "Packet radio", b: "IEEE 802.11", c: "FT8", d: "All these choices are correct", correct: "d" },
+        { q: "What kind of data can be transmitted by APRS?", a: "GPS position data", b: "Text messages", c: "Weather data", d: "All these choices are correct", correct: "d" },
+        { q: "What does the abbreviation PSK mean?", a: "Pulse Shift Keying", b: "Phase Shift Keying", c: "Packet Short Keying", d: "Phased Slide Keying", correct: "b" },
+        { q: "Which of the following is included in packet radio transmissions?", a: "A check sum that permits error detection", b: "A header that contains the call sign of the station to which the information is being sent", c: "Automatic repeat request in case of error", d: "All these choices are correct", correct: "d" },
+        { q: "What is CW?", a: "A type of electromagnetic propagation", b: "A digital mode used primarily on 2 meter FM", c: "A technique for coil winding", d: "Another name for a Morse code transmission", correct: "d" },
+        { q: "Which of the following operating activities is supported by digital mode software in the WSJT-X software suite?", a: "Earth-Moon-Earth", b: "Weak signal propagation beacons", c: "Meteor scatter", d: "All these choices are correct", correct: "d" },
+        { q: "What is an ARQ transmission system?", a: "A special transmission format limited to video signals", b: "A system used to encrypt command signals to an amateur radio satellite", c: "An error correction method in which the receiving station detects errors and sends a request for retransmission", d: "A method of compressing data using autonomous reiterative Q codes prior to final encoding", correct: "c" },
+        { q: "Which of the following best describes an amateur radio mesh network?", a: "An amateur-radio based data network using commercial Wi-Fi equipment with modified firmware", b: "A wide-bandwidth digital voice mode employing DMR protocols", c: "A satellite communications network using modified commercial satellite TV hardware", d: "An internet linking protocol used to network repeaters", correct: "a" },
+        { q: "What is FT8?", a: "A wideband FM voice mode", b: "A digital mode capable of low signal-to-noise operation", c: "	An eight channel multiplex mode for FM repeaters", d: "A digital slow-scan TV mode with forward error correction and automatic color compensation", correct: "b" },
+        { q: "What hazard is caused by charging or discharging a battery too quickly?", a: "Overheating or out-gassing", b: "Excess output ripple", c: "Half-wave rectification", d: "Inverse memory effect", correct: "a" }
+    ];
+
+    let quizSet = [];
+    let currentPos = 0;
+    let score = 0;
+    let userName = "";
+    let selectedAnswer = null;W
+
+    function showScreen(id) {
+        document.querySelectorAll('.container > div').forEach(div => div.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+    }
+
+    function startQuiz() {
+    const nameInput = document.getElementById('student-name');
+    userName = nameInput.value.trim(); // .trim() removes empty spaces
+
+    // CHECK: Is the name empty?
+    if (userName === "" || userName.length < 2) {
+        // Visual feedback: Red border and Alert
+        nameInput.style.borderColor = "#fb7185";
+        nameInput.style.boxShadow = "0 0 10px rgba(251, 113, 133, 0.3)";
+        
+        alert("Access Denied: Please enter your Full Name to unlock the quiz.");
+        
+        nameInput.focus(); // Put the cursor back in the box
+        return; // STOP everything here. The code below won't run.
+    }
+
+    // If name is valid, proceed to quiz
+    // Randomize 21 from 36
+    quizSet = [...masterDB].sort(() => Math.random() - 0.5).slice(0, 21);
+    
+    showScreen('screen-quiz');
+    render();
+}
+
+    function render() {
+        const q = quizSet[currentPos];
+        selectedAnswer = null;
+        document.getElementById('question-header').innerText = `QUESTION ${currentPos + 1} / 21`;
+        document.getElementById('question-text').innerText = q.q;
+        document.getElementById('progress-bar').style.width = `${((currentPos) / 21) * 100}%`;
+        
+        document.getElementById('options-list').innerHTML = `
+            <div class="option-item" onclick="pick('a', this)">A) ${q.a}</div>
+            <div class="option-item" onclick="pick('b', this)">B) ${q.b}</div>
+            <div class="option-item" onclick="pick('c', this)">C) ${q.c}</div>
+            <div class="option-item" onclick="pick('d', this)">D) ${q.d}</div>
+        `;
+        document.getElementById('submit-btn').innerText = (currentPos === 20) ? "Submit All" : "Submit Answer";
+    }
+
+    function pick(choice, el) {
+        selectedAnswer = choice;
+        document.querySelectorAll('.option-item').forEach(opt => opt.classList.remove('selected'));
+        el.classList.add('selected');
+    }
+
+    function handleNext() {
+        if(!selectedAnswer) return alert("Select an answer!");
+        if(selectedAnswer === quizSet[currentPos].correct) score++;
+        currentPos++;
+        if(currentPos < 21) render(); else finish();
+    }
+
+    async function finish() {
+        showScreen('screen-results');
+        const percent = ((score / 21) * 100).toFixed(1);
+        document.getElementById('score-circle').innerText = `${score}/21`;
+        document.getElementById('percent-text').innerText = `${percent}% Grade`;
+        const status = document.getElementById('status-update');
+        status.innerText = "Transmitting results to rithysomlol@gmail.com...";
+
+        try {
+            await emailjs.send(SERVICE_ID, TEMPLATE_ID, {
+                student_name: userName,
+                score: score,
+                percent: percent
+            });
+            status.innerText = "✓ Results Transmitted Successfully.";
+            status.style.color = "#4ade80";
+        } catch (e) {
+            status.innerText = "✕ Transmission Error. Please screenshot.";
+        }
+    }
+</script>
+</body>
+</html>
